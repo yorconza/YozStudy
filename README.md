@@ -14,19 +14,19 @@ YozStudy es una aplicación móvil Android que ayuda a estudiantes a organizar s
 
 | Nombre | Rol |
 |---|---|
-| Yordi Contreras Zamora| Estudiante |
+| Yordi Contreras Zamora | Estudiante |
 
 ## Funcionalidades
 
-| Requisito | Cómo se cumple en YozStudy |
-|---|---|
-| **CRUD** | Crear, ver, editar y borrar bloques de estudio (materia, tema, duración, prioridad, día, estado) y lugares de estudio. |
-| **Lista con filtros personalizados** | Filtrar los bloques por materia, día de la semana, prioridad y estado (pendiente / hecho). Ordenar por fecha o prioridad. |
-| **Acceso a cámara o galería** | Adjuntar a cada bloque una foto de apuntes, pizarra o material, tomada con la cámara o elegida de la galería. |
-| **Dialog** | Confirmación al borrar un bloque, selector de fecha y hora, y diálogo para calificar el lugar al terminar de estudiar. |
-| **Mapa** | Mapa con los lugares de estudio guardados como marcadores; al tocar uno se ve su calificación y los bloques realizados allí. |
-
-## Pantallas y mockups
+| Requisito | Estado | Detalle de implementación en YozStudy |
+|---|---|---|
+| **CRUD del sistema** | Implementado | Creación, lectura, edición y eliminación completa de bloques de estudio (`StudyBlocksFormActivity` y `StudyBlockDetailActivity`) con materia, tema, duración, prioridad, horario, lugar y estado (`PENDING` / `DONE`), incluyendo diálogos de confirmación al actualizar o borrar. |
+| **Base de datos local** | Implementado | Persistencia local funcional implementada mediante **Room (SQLite)** (`AppDatabase`, entidades, DAOs y repositorio en `ServiceLocator`) para guardar y consultar bloques, materias y lugares entre sesiones. |
+| **Filtros por estado (Pendiente / Hecho)** | Implementado | Filtrado en tiempo real en `MainActivity` mediante píldoras de estado (**All**, **Pending**, **Done**) con contadores dinámicos. **Pendiente:** filtrar por materia, día de la semana, prioridad y ordenamiento. |
+| **Perfil de usuario** | Implementado (básico) | Vista básica (`ProfileActivity`) de solo lectura conectada a Room que muestra el nombre, total de bloques y lugar activo, junto con la barra de navegación inferior (**Rutina**, **Mapa**, **Perfil**). **Pendiente:** implementar el perfil al 100 % (edición de datos del usuario, metas y preferencias). |
+| **Mapa y navegación del mapa** | Pendiente | `StudyPlacesActivity` muestra únicamente la tarjeta con indicadores del lugar (silencio, Wi-Fi, comodidad) sobre un fondo simulado; no se completó la navegación interna del mapa ni se integró la **API de Mapas** (Google Maps SDK / OSMdroid). |
+| **Consumo de API-REST** | Pendiente | Toda la información se gestiona de forma local con Room; no se llegó a implementar la integración con una **API-REST** remota. |
+| **Acceso a cámara o galería** | Pendiente | No se integró la captura ni selección de fotografías de apuntes o pizarra en los bloques de estudio. |
 
 ## Pantallas y mockups
 
@@ -58,8 +58,8 @@ Marcadores de lugares de estudio con su calificación.
 ### 6. Diálogos
 Confirmar borrado, elegir hora y calificar el lugar.
 
-![Diálogos](docs/mocks/6_dialogos.png)
 <img src="docs/mocks/6_dialogos.png" alt="Diálogos" width="280">
+
 ### Buenas prácticas de UX consideradas
 
 - Navegación simple con barra inferior (Rutina, Mapa, Perfil).
@@ -71,26 +71,19 @@ Confirmar borrado, elegir hora y calificar el lugar.
 
 ## Tecnologías
 
-- **Lenguaje:** Kotlin / Java
+- **Lenguaje:** Kotlin
 - **IDE:** Android Studio
 - **Base de datos local:** Room (SQLite)
-- **Mapas:** Google Maps SDK / OSMdroid
-- **Cámara y galería:** ActivityResult API / CameraX
-- **Arquitectura:** MVVM
+- **Mapas:** Google Maps SDK / OSMdroid *(pendiente)*
+- **Red / API:** API-REST *(pendiente)*
+- **Cámara y galería:** ActivityResult API / CameraX *(pendiente)*
+- **Arquitectura:** MVVM / Repository Pattern
 
 ## Estructura del repositorio
 
-```
+```text
 YozStudy/
 ├── app/                # Código fuente de la aplicación Android
 ├── docs/
-│   └── mockups/        # Imágenes de los mockups
+│   └── mocks/          # Imágenes de los mockups
 └── README.md
-```
-
-## Flujo de trabajo en GitHub
-
-- La rama `main` está protegida: no se permiten commits ni push directos.
-- Cada avance semanal se desarrolla en una rama propia (por ejemplo `feature/lista-filtros`).
-- Los cambios llegan a `main` únicamente por Pull Request, con una revisión (code review) del profesor antes de hacer el merge.
-
