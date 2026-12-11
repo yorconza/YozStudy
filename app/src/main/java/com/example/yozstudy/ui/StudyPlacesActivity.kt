@@ -1,13 +1,18 @@
 package com.example.yozstudy.ui
 
 import android.os.Bundle
+import android.view.ViewGroup
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.yozstudy.R
-import com.example.yozstudy.viewmodel.ServiceLocator
 import com.example.yozstudy.databinding.ActivityStudyPlacesBinding
 import com.example.yozstudy.domain.model.PlaceStats
+import com.example.yozstudy.util.util
 import com.example.yozstudy.viewmodel.PlacesViewModel
+import com.example.yozstudy.viewmodel.ServiceLocator
 import com.example.yozstudy.viewmodel.StudyViewModelFactory
 
 class StudyPlacesActivity : AppCompatActivity() {
@@ -20,8 +25,23 @@ class StudyPlacesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         binding = ActivityStudyPlacesBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.tvStudyPlacesTitle) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNavigationPlaces) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val params = v.layoutParams as ViewGroup.MarginLayoutParams
+            params.bottomMargin = systemBars.bottom
+            v.layoutParams = params
+            insets
+        }
 
         setupListeners()
         refreshUi()
@@ -33,36 +53,44 @@ class StudyPlacesActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        // Setup search bar or map interaction listeners
+        binding.btnNavRoutineFromPlaces.setOnClickListener {
+            finish()
+        }
+
+        binding.btnNavProfileFromPlaces.setOnClickListener {
+            util.openActivity(this, ProfileActivity::class.java)
+            finish()
+        }
     }
 
     private fun refreshUi() {
-        // Obtenemos los datos de manera síncrona desde el ViewModel
         val statsList = viewModel.getPlaceStats()
-        val selectedStats = viewModel.getSelectedPlace()
-
+        val selectedStats = viewModel.getSelectedPlace() ?: statsList.firstOrNull()
         updatePlacesUi(statsList, selectedStats)
     }
 
     private fun updatePlacesUi(statsList: List<PlaceStats>, selectedStats: PlaceStats?) {
-        // 1. Update the saved places count in the header
-        binding.tvPlacesCount.text = resources.getQuantityString(
-            R.plurals.place_reviews_count,
-            statsList.size,
-            statsList.size
-        )
+        binding.tvPlacesCount.text = runCatching {
+            resources.getQuantityString(
+                R.plurals.place_reviews_count,
+                statsList.size,
+                statsList.size
+            )
+        }.getOrDefault("${statsList.size} lugares guardados")
 
-        // 2. If there is a selected place, update the bottom card
-        selectedStats?.let { stats ->
-            val place = stats.place
+        if (selectedStats != null) {
+            val place = selectedStats.place
             binding.tvPlaceNameCard.text = place.name
 
-            // Update average score and corrected progress bars
-            binding.tvScoreCard.text = getString(R.string.place_score, stats.reviewCount)
 
-            binding.pbSilence.progress = (stats.averageSilence * 20).toInt()
-            binding.pbWifi.progress = (stats.averageWifi * 20).toInt()
-            binding.pbComfort.progress = (stats.averageComfort * 20).toInt()
+            binding.pbSilence.progress = (selectedStats.averageSilence * 20).toInt()
+            binding.pbWifi.progress = (selectedStats.averageWifi * 20).toInt()
+            binding.pbComfort.progress = (selectedStats.averageComfort * 20).toInt()
+        } else {
+            binding.tvPlaceNameCard.text = "Sin lugares registrados"
+            binding.pbSilence.progress = 0
+            binding.pbWifi.progress = 0
+            binding.pbComfort.progress = 0
         }
     }
 }

@@ -3,14 +3,15 @@ package com.example.yozstudy.ui
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -20,6 +21,7 @@ import com.example.yozstudy.domain.model.Priority
 import com.example.yozstudy.domain.model.StudyBlock
 import com.example.yozstudy.domain.model.StudyPlace
 import com.example.yozstudy.domain.model.Subject
+import com.example.yozstudy.util.util
 import com.example.yozstudy.viewmodel.ServiceLocator
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -28,6 +30,7 @@ import java.util.Locale
 class StudyBlocksFormActivity : AppCompatActivity() {
 
     private lateinit var btnBack: ImageButton
+    private lateinit var tvFormTitle: TextView
     private lateinit var etSearchBlock: EditText
     private lateinit var btnSearch: Button
     private lateinit var etSubject: EditText
@@ -63,16 +66,19 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         setupListeners()
         updateDateTimeFields()
 
-        // Check if it was opened to edit an existing block by ID
         val editingBlockId = intent.getLongExtra("EXTRA_BLOCK_ID", -1L)
         if (editingBlockId != -1L) {
             currentBlockId = editingBlockId
             loadBlockDataIntoForm(editingBlockId)
+        } else {
+            btnDelete.visibility = View.GONE
+            rbMedium.isChecked = true
         }
     }
 
     private fun initViews() {
         btnBack = findViewById(R.id.btnBack)
+        tvFormTitle = findViewById(R.id.tvFormTitle)
         etSearchBlock = findViewById(R.id.etSearchBlock)
         btnSearch = findViewById(R.id.btnSearch)
         etSubject = findViewById(R.id.etSubject)
@@ -97,35 +103,38 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         etDate.setOnClickListener { showDatePicker() }
         etTime.setOnClickListener { showTimePicker() }
 
-        // EXACT SEARCH BY ID
         btnSearch.setOnClickListener {
             val query = etSearchBlock.text.toString().trim()
             if (query.isNotEmpty()) {
                 searchBlock(query)
             } else {
-                Toast.makeText(this, "Por favor ingrese un ID o tópico para buscar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Ingrese un ID o tema para buscar", Toast.LENGTH_SHORT).show()
             }
         }
 
-        // CREATE OR UPDATE
         btnSave.setOnClickListener {
             if (currentBlockId == null) {
                 saveNewBlock()
             } else {
-                showConfirmationDialog("Actualizar Bloque", "¿Desea guardar los cambios en este bloque?") {
+                util.showDialogCondition(
+                    this,
+                    "Actualizar bloque",
+                    "¿Desea guardar los cambios en este bloque de estudio?"
+                ) {
                     updateExistingBlock()
                 }
             }
         }
 
-        // DELETE
         btnDelete.setOnClickListener {
             if (currentBlockId != null) {
-                showConfirmationDialog("Eliminar Bloque", "¿Está seguro de que desea eliminar este bloque de estudio?") {
+                util.showDialogCondition(
+                    this,
+                    "Eliminar bloque",
+                    "¿Está seguro de que desea eliminar este bloque de estudio?"
+                ) {
                     deleteBlock()
                 }
-            } else {
-                Toast.makeText(this, "Busque y cargue un bloque antes de eliminarlo", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -175,14 +184,14 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         val foundBlock = if (queryLong != null) {
             repository.getBlockSync(queryLong)
         } else {
-            repository.getBlocksSync().find { block: StudyBlock ->
+            repository.getBlocksSync().find { block ->
                 block.topic.contains(query, ignoreCase = true)
             }
         }
 
         if (foundBlock != null) {
             loadBlockDataIntoForm(foundBlock.id)
-            Toast.makeText(this, "Bloque cargado correctamente (ID: ${foundBlock.id})", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Bloque cargado (ID: ${foundBlock.id})", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "No se encontró ningún bloque con: $query", Toast.LENGTH_SHORT).show()
         }
@@ -192,8 +201,8 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         val repository = ServiceLocator.repository
         val block = repository.getBlockSync(id) ?: return
 
-        val subjects: List<Subject> = repository.getSubjectsSync()
-        val subjectName = subjects.find { it.id == block.subjectId }?.name ?: ""
+        val subjectName = repository.getSubjectsSync()
+            .find { it.id == block.subjectId }?.name ?: ""
 
         val placeName = block.placeId?.let { placeId ->
             repository.getPlaceSync(placeId)?.name
@@ -215,7 +224,9 @@ class StudyBlocksFormActivity : AppCompatActivity() {
             Priority.HIGH -> rbHigh.isChecked = true
         }
 
-        btnSave.text = "Actualizar"
+        tvFormTitle.text = "Edit Block #${block.id}"
+        btnSave.text = "Update"
+        btnDelete.visibility = View.VISIBLE
     }
 
     private fun saveNewBlock() {
@@ -225,30 +236,30 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         val placeText = etPlace.text.toString().trim()
 
         if (subjectText.isEmpty() || topicText.isEmpty() || durationStr.isEmpty()) {
-            Toast.makeText(this, "Por favor complete los campos obligatorios", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Complete materia, tema y duración", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val duration = durationStr.toIntOrNull()
+        if (duration == null || duration <= 0) {
+            Toast.makeText(this, "Ingrese una duración válida en minutos", Toast.LENGTH_SHORT).show()
             return
         }
 
         val repository = ServiceLocator.repository
 
-        // Subject Handling (Task Manager style: searches or creates on the fly)
-        val existingSubject = repository.getSubjectsSync().find { it.name.equals(subjectText, ignoreCase = true) }
-        val subjectId = existingSubject?.id ?: run {
-            val newSubjectId = System.currentTimeMillis()
-            val newSubject = Subject(newSubjectId, subjectText, android.graphics.Color.parseColor("#3F51B5"))
-            repository.addSubjectSync(newSubject)
-            newSubjectId
-        }
+        val existingSubject = repository.getSubjectsSync()
+            .find { it.name.equals(subjectText, ignoreCase = true) }
+        val subjectId = existingSubject?.id ?: repository.addSubjectSync(
+            Subject(id = 0L, name = subjectText, colorArgb = android.graphics.Color.parseColor("#3F51B5"))
+        )
 
-        // Handling of Study Place (Task Manager style: search or create on the fly using a positional constructor)
         val selectedPlaceId = if (placeText.isNotEmpty()) {
-            val existingPlace = repository.getPlacesSync().find { it.name.equals(placeText, ignoreCase = true) }
-            existingPlace?.id ?: run {
-                val newPlaceId = System.currentTimeMillis()
-                val newPlace = StudyPlace(newPlaceId, placeText, "", 0.0, 0.0)
-                repository.addPlaceSync(newPlace)
-                newPlaceId
-            }
+            val existingPlace = repository.getPlacesSync()
+                .find { it.name.equals(placeText, ignoreCase = true) }
+            existingPlace?.id ?: repository.addPlaceSync(
+                StudyPlace(id = 0L, name = placeText, address = "", latitude = 0.0, longitude = 0.0)
+            )
         } else {
             null
         }
@@ -259,21 +270,19 @@ class StudyBlocksFormActivity : AppCompatActivity() {
             else -> Priority.HIGH
         }
 
-        val generatedId = System.currentTimeMillis()
-
         val newBlock = StudyBlock(
-            id = generatedId,
+            id = 0L,
             subjectId = subjectId,
             topic = topicText,
             startAtMillis = selectedStartMillis,
-            durationMinutes = durationStr.toIntOrNull() ?: 60,
+            durationMinutes = duration,
             priority = selectedPriority,
             status = BlockStatus.PENDING,
             placeId = selectedPlaceId
         )
 
-        repository.addBlockSync(newBlock)
-        Toast.makeText(this, "Bloque guardado con éxito. ID: $generatedId", Toast.LENGTH_LONG).show()
+        val generatedId = repository.addBlockSync(newBlock)
+        Toast.makeText(this, "Bloque guardado con ID: $generatedId", Toast.LENGTH_LONG).show()
         finish()
     }
 
@@ -285,31 +294,33 @@ class StudyBlocksFormActivity : AppCompatActivity() {
         val placeText = etPlace.text.toString().trim()
 
         if (subjectText.isEmpty() || topicText.isEmpty() || durationStr.isEmpty()) {
-            Toast.makeText(this, "Por favor complete los campos obligatorios", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Complete materia, tema y duración", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val duration = durationStr.toIntOrNull()
+        if (duration == null || duration <= 0) {
+            Toast.makeText(this, "Ingrese una duración válida en minutos", Toast.LENGTH_SHORT).show()
             return
         }
 
         val repository = ServiceLocator.repository
         val existingBlock = repository.getBlockSync(id)
 
-        val existingSubject = repository.getSubjectsSync().find { it.name.equals(subjectText, ignoreCase = true) }
-        val subjectId = existingSubject?.id ?: existingBlock?.subjectId ?: run {
-            val newSubjectId = System.currentTimeMillis()
-            val newSubject = Subject(newSubjectId, subjectText, android.graphics.Color.parseColor("#3F51B5"))
-            repository.addSubjectSync(newSubject)
-            newSubjectId
-        }
+        val existingSubject = repository.getSubjectsSync()
+            .find { it.name.equals(subjectText, ignoreCase = true) }
+        val subjectId = existingSubject?.id ?: repository.addSubjectSync(
+            Subject(id = 0L, name = subjectText, colorArgb = android.graphics.Color.parseColor("#3F51B5"))
+        )
 
         val selectedPlaceId = if (placeText.isNotEmpty()) {
-            val existingPlace = repository.getPlacesSync().find { it.name.equals(placeText, ignoreCase = true) }
-            existingPlace?.id ?: run {
-                val newPlaceId = System.currentTimeMillis()
-                val newPlace = StudyPlace(newPlaceId, placeText, "", 0.0, 0.0)
-                repository.addPlaceSync(newPlace)
-                newPlaceId
-            }
+            val existingPlace = repository.getPlacesSync()
+                .find { it.name.equals(placeText, ignoreCase = true) }
+            existingPlace?.id ?: repository.addPlaceSync(
+                StudyPlace(id = 0L, name = placeText, address = "", latitude = 0.0, longitude = 0.0)
+            )
         } else {
-            existingBlock?.placeId
+            null
         }
 
         val selectedPriority = when (rgPriority.checkedRadioButtonId) {
@@ -323,7 +334,7 @@ class StudyBlocksFormActivity : AppCompatActivity() {
             subjectId = subjectId,
             topic = topicText,
             startAtMillis = selectedStartMillis,
-            durationMinutes = durationStr.toIntOrNull() ?: 60,
+            durationMinutes = duration,
             priority = selectedPriority,
             status = existingBlock?.status ?: BlockStatus.PENDING,
             placeId = selectedPlaceId,
@@ -337,18 +348,8 @@ class StudyBlocksFormActivity : AppCompatActivity() {
 
     private fun deleteBlock() {
         val id = currentBlockId ?: return
-        val repository = ServiceLocator.repository
-        repository.deleteBlockSync(blockId = id)
+        ServiceLocator.repository.deleteBlockSync(blockId = id)
         Toast.makeText(this, "Bloque eliminado", Toast.LENGTH_SHORT).show()
         finish()
-    }
-
-    private fun showConfirmationDialog(title: String, message: String, onConfirm: () -> Unit) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Sí") { _, _ -> onConfirm() }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 }

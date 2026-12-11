@@ -38,25 +38,25 @@ class StudyBlockAdapter(
         val block = item.block
         val context = holder.itemView.context
 
-        // 1. Título principal (Topic / Description del formulario, ej: "Class")
-        holder.tvTitle.text = block.topic.ifBlank { "Sin título" }
+        // 1. Main title (Topic / Description from the form, e.g., "Class")
+        holder.tvTitle.text = block.topic.ifBlank { "Untitled" }
 
-        // 2. Materia (si existe) o Prioridad si no se indicó materia
+        // 2. Subject (if available) or Priority if no subject was specified
         holder.tvSubject.text = item.subject?.name?.takeIf { it.isNotBlank() }
-            ?: "Prioridad: ${block.priority.name}"
+            ?: "Priority: ${block.priority.name}"
 
-        // 3. Prioridad en la tercera línea para no repetir block.topic
-        holder.tvTopic.text = "Prioridad: ${block.priority.name}"
+        // 3. Priority on the third line to avoid repeating block.topic
+        holder.tvTopic.text = "Priority: ${block.priority.name}"
 
-        // 4. Fecha y duración
+        // 4. Date and duration
         val dateFormat = SimpleDateFormat("E dd/MM · HH:mm", Locale.getDefault())
         holder.tvDateTime.text = dateFormat.format(Date(block.startAtMillis))
         holder.tvDuration.text = "${block.durationMinutes} min"
 
-        // 5. Lugar de estudio
-        holder.tvPlace.text = item.place?.name?.takeIf { it.isNotBlank() } ?: "Sin lugar"
+        // 5. Study place
+        holder.tvPlace.text = item.place?.name?.takeIf { it.isNotBlank() } ?: "No place"
 
-        // 6. Estado
+        // 6. Status
         holder.tvStatus.text = if (block.status == BlockStatus.DONE) {
             context.getString(R.string.status_done)
         } else {

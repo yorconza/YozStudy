@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".YozStudyApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -11,6 +12,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.YozStudy">
+
 
         <activity
             android:name=".ui.MainActivity"
@@ -22,12 +24,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Registro de actividades secundarias dentro del paquete ui -->
+        <!--Adding activities and text strings for the YozStudy project-->
         <activity android:name=".ui.StudyBlocksFormActivity" android:exported="false" />
         <activity android:name=".ui.StudyPlacesActivity" android:exported="false" />
-        <!--<activity android:name=".ui.ProfileActivity" android:exported="false" />-->
         <activity android:name=".ui.StudyBlocksActivity" android:exported="false" />
         <activity android:name=".ui.StudyBlockDetailActivity" android:exported="false" />
+        <activity android:name=".ui.ProfileActivity" android:exported="false" />
 
 
     </application>
