@@ -51,7 +51,7 @@ Formulario con materia, tema, duración, prioridad, lugar y foto adjunta (cámar
 ![Formulario](docs/mocks/3_formulario.png)
 
 ### 4. Detalle del bloque
-Información completa, foto adjunta, lugar y botones de editar y borrar.
+Información completa, foto adjunta, lugar y botones de editar y borrar
 
 ![Detalle](docs/mocks/4_detalle.png)
 
